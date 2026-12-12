@@ -71,8 +71,13 @@ class Client:
 
     # -- Verbs ---------------------------------------------------------------
 
-    def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        return self.request("GET", path, params=params)
+    def get(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> Any:
+        return self.request("GET", path, params=params, headers=headers)
 
     def put(self, path: str, payload: Any) -> Any:
         return self.request("PUT", path, payload=payload)
@@ -94,6 +99,7 @@ class Client:
         params: dict[str, Any] | None = None,
         timeout: tuple[float, float] | None = None,
         raw: bool = False,
+        headers: dict[str, str] | None = None,
     ) -> Any:
         """Call the platform and return the decoded body.
 
@@ -102,6 +108,9 @@ class Client:
             EPCIS capture replies ``202`` with an empty body and a ``Location``
             naming the job — where decoding the body would discard the only
             thing the call returned.
+        :param headers: extra request headers, such as the EPCIS
+            ``GS1-EPC-Format`` a query sends. ``Accept`` and ``Authorization``
+            stay this client's own.
         :returns: the parsed JSON, or ``None`` for an empty body (``204``).
         :raises OpenEpcisError: for every non-2xx answer and every transport
             failure. Callers decide whether that aborts them or gets recorded.
@@ -119,18 +128,17 @@ class Client:
                 time.sleep(backoff)
                 backoff = 0
 
-            headers = {
-                "Accept": ACCEPT,
-                "Authorization": f"Bearer {self._auth.bearer()}",
-            }
+            sent = dict(headers or {})
+            sent["Accept"] = ACCEPT
+            sent["Authorization"] = f"Bearer {self._auth.bearer()}"
             if payload is not None:
-                headers["Content-Type"] = "application/json"
+                sent["Content-Type"] = "application/json"
 
             try:
                 response = self._session.request(
                     method,
                     url,
-                    headers=headers,
+                    headers=sent,
                     params=params or None,
                     data=json.dumps(payload) if payload is not None else None,
                     timeout=timeout or self._config.request_timeout,

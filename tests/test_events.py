@@ -313,6 +313,17 @@ class TestQuery:
         _, url, _ = query._client._session.calls[0]  # type: ignore[attr-defined]
         assert "/epcs/https%3A%2F%2Fid.gs1.org%2F01%2F09521234000012%2F21%2F1/events" in url
 
+    def test_identifiers_are_asked_for_as_captured(self) -> None:
+        query = query_with({"/events": page([]), "/epcs/": page([])})
+        list(query.since("2026-08-27T22:13:29Z"))
+        query.for_epc("urn:epc:id:sgtin:9521234.00001.1")
+        calls = query._client._session.calls  # type: ignore[attr-defined]
+        assert [kw["headers"]["GS1-EPC-Format"] for _, _, kw in calls] == [
+            "Never_Translates",
+            "Never_Translates",
+        ]
+        assert all(kw["headers"]["Authorization"] == "Bearer token" for _, _, kw in calls)
+
     def test_missing_the_query_role_is_named_not_swallowed(self) -> None:
         query = query_with({"/events": Answer(403)})
         assert "'query' role" in query.check()
