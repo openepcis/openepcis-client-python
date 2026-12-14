@@ -37,6 +37,16 @@ CAPTURE_PATH = "/capture"
 #: in the same way as the capture path.
 EVENTS_PATH = "/events"
 
+#: The EPCIS 2.0 header that picks the form identifiers come back in.
+EPC_FORMAT_HEADER = "GS1-EPC-Format"
+
+#: Ask for identifiers exactly as they were captured. Without the header the
+#: repository answers with GS1 Digital Links (the EPCIS 2.0 OpenAPI default),
+#: and a host that matches the identifiers against what it sent itself would
+#: then find nothing. Every query here sends it, so the answer does not depend
+#: on the repository's default.
+QUERY_HEADERS = {EPC_FORMAT_HEADER: "Never_Translates"}
+
 
 @dataclass(frozen=True)
 class CaptureReceipt:
@@ -240,7 +250,7 @@ class Query:
             params["nextPageToken"] = next_token
         elif since:
             params["GE_recordTime"] = since
-        body = self._client.get(EVENTS_PATH, params=params) or {}
+        body = self._client.get(EVENTS_PATH, params=params, headers=QUERY_HEADERS) or {}
         return EventPage(events=_events_of(body), next_token=_next_token(body))
 
     def since(
@@ -264,7 +274,11 @@ class Query:
     def for_epc(self, epc: str, per_page: int = 100) -> list[Mapping[str, Any]]:
         """Everything the repository will show us about one identifier."""
         body = (
-            self._client.get(f"/epcs/{quote(epc, safe='')}/events", params={"perPage": per_page})
+            self._client.get(
+                f"/epcs/{quote(epc, safe='')}/events",
+                params={"perPage": per_page},
+                headers=QUERY_HEADERS,
+            )
             or {}
         )
         return _events_of(body)
@@ -278,7 +292,7 @@ class Query:
         looks healthy doing it.
         """
         try:
-            self._client.get(EVENTS_PATH, params={"perPage": 1})
+            self._client.get(EVENTS_PATH, params={"perPage": 1}, headers=QUERY_HEADERS)
         except OpenEpcisError as error:
             if error.status == 403:
                 return (
