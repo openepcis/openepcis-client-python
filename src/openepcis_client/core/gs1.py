@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: 2026 benelog GmbH & Co. KG
 """GS1 identifiers: arithmetic, validation, Digital Link construction.
 
-The arithmetic and the length tables come from the GS1 General Specifications:
-section 7.9 for the check digit, the key format tables for permitted lengths.
+The arithmetic and the length tables come from the GS1 General Specifications,
+release 26.0 (January 2026): section 7.9 for the check digit, the key format
+tables for permitted lengths.
 Both are published standards. The rest of this module is benelog's own
 clean-room implementation. It shares no code with any other implementation and
 nothing here is derived from a server-side component of the platform.
@@ -20,8 +21,8 @@ import re
 from dataclasses import dataclass
 
 #: Total lengths (check digit included) each key type may have, per the GS1
-#: General Specifications. A GTIN comes in four sizes because GTIN-8, -12 and
-#: -13 predate the 14-digit form and remain valid.
+#: General Specifications (release 26.0). A GTIN comes in four sizes because
+#: GTIN-8, -12 and -13 predate the 14-digit form and remain valid.
 KEY_LENGTHS: dict[str, tuple[int, ...]] = {
     "GTIN": (8, 12, 13, 14),
     "GLN": (13,),
@@ -83,7 +84,7 @@ class KeyProblem:
 def check_digit(body: str) -> str:
     """The check digit for a key body, which is everything except the final digit.
 
-    GS1 General Specifications 7.9: counting from the right of the *body*,
+    GS1 General Specifications, release 26.0, section 7.9: counting from the right of the *body*,
     digits in odd positions are multiplied by three and those in even positions
     by one; the check digit is whatever must be added to that total to reach a
     multiple of ten.
